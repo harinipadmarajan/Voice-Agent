@@ -1,0 +1,18 @@
+# VoiceGuard - Pinned Direct Dependencies (Python 3.11)
+fastapi==0.165.0
+uvicorn==0.52.1
+pydantic==2.13.4
+sqlalchemy==2.0.54
+streamlit==1.61.0
+plotly==7.2.0
+faster-whisper==1.2.1
+soundfile==0.14.0
+pandas==3.0.5
+numpy==2.4.6
+scipy==1.17.1
+pyyaml==6.0.3
+python-dotenv==1.0.0
+python-multipart==0.0.32
+httpx==0.28.1
+pytest==9.2.0
+psutil==7.2.2

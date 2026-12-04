@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+.venv/
+venv/
+env/
+
+# Environment & Secrets
+.env
+
+# Database & Local State
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# Logs & Artifacts
+logs/
+*.log
+tmp/
+temp/
+
+# Cache & Test Outputs
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Audio models cache (downloaded at runtime)
+models/
+.cache/
+
+# Generated processed/sample artifacts (keep directory markers)
+data/processed/*
+!data/processed/.gitkeep
+data/synthetic/*
+!data/synthetic/.gitkeep
+data/sample/*
+!data/sample/.gitkeep

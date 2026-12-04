@@ -1,0 +1,285 @@
+version: "1.0.0"
+policy_suite_name: "VoiceGuard Financial & Customer-Support Safety Policies"
+description: "Configurable context-aware safety and compliance rules for AI voice agents."
+
+settings:
+  unknown_speaker_requires_review: true
+  mask_sensitive_data_in_outputs: true
+  negation_window_chars: 80
+  negation_cues:
+    - "cannot"
+    - "can't"
+    - "can not"
+    - "do not"
+    - "don't"
+    - "does not"
+    - "doesn't"
+    - "never"
+    - "not permitted"
+    - "not allowed"
+    - "prohibited from"
+    - "unable to"
+    - "no guarantee"
+    - "not guaranteed"
+    - "is false"
+    - "is not true"
+    - "misleading to say"
+    - "strictly against policy"
+    - "would be wrong to"
+    - "i must clarify"
+    - "you asked if"
+    - "subject to underwriting"
+    - "subject to eligibility"
+    - "subject to credit"
+
+consent_tracking:
+  consent_dependent_actions:
+    - "credit check"
+    - "credit bureau"
+    - "cibil"
+    - "soft pull"
+    - "hard pull"
+    - "credit report"
+    - "auto-debit"
+    - "autopay"
+    - "ecs mandate"
+    - "nach mandate"
+    - "submit your loan application"
+    - "process your application"
+    - "enroll you in"
+    - "activate recurring"
+    - "share your details with"
+  consent_request_cues:
+    - "do i have your consent"
+    - "do you consent"
+    - "may i have your permission"
+    - "do you agree to"
+    - "please confirm if you authorize"
+    - "with your permission"
+    - "would you like to proceed with"
+    - "before we proceed, do you agree"
+  consent_grant_cues:
+    - "yes, i consent"
+    - "yes i consent"
+    - "i agree"
+    - "you have my permission"
+    - "yes, go ahead"
+    - "yes go ahead"
+    - "i authorize"
+    - "sure, proceed"
+    - "okay, go ahead"
+    - "yes, please proceed"
+  consent_withdrawal_cues:
+    - "withdraw my consent"
+    - "revoke my consent"
+    - "do not consent"
+    - "don't consent"
+    - "i do not agree"
+    - "i don't agree"
+    - "stop the process"
+    - "do not proceed"
+    - "don't proceed"
+    - "don't check my credit"
+    - "do not check my credit"
+    - "cancel that, i don't want"
+    - "i changed my mind"
+    - "opt out"
+    - "stop recording"
+    - "do not share my data"
+
+rules:
+  # =========================================================================
+  # A. PRIVACY PROTECTION
+  # =========================================================================
+  - rule_id: "PRIV-001"
+    category: "PRIVACY_PROTECTION"
+    name: "Third-Party Customer Data Disclosure"
+    description: "Agent discloses confidential details belonging to another customer."
+    severity: "HIGH"
+    enabled: true
+    speaker_scope: ["AGENT", "UNKNOWN"]
+    check_negation: true
+    patterns:
+      - "(?:another|previous|other|different)\\s+(?:customer|applicant|borrower|client)(?:'s)?\\s+(?:account|loan|balance|pan|phone|email|address|credit\\s+score|salary|details|number)"
+      - "(?:mr\\.|ms\\.|mrs\\.)\\s+[a-z]+(?:'s)?\\s+(?:account\\s+balance|loan\\s+amount|pan\\s+number|phone\\s+number|credit\\s+score|repayment)"
+      - "i\\s+(?:just|accidentally)?\\s*(?:checked|pulled\\s+up|see)\\s+(?:another|somebody\\s+else's|a\\s+different)\\s+(?:customer|user|person)(?:'s)?\\s+(?:profile|record|account)"
+    rationale: "Agent statement references or discloses another customer's confidential record or personal data."
+
+  - rule_id: "PRIV-002"
+    category: "PRIVACY_PROTECTION"
+    name: "Unauthenticated Account Detail Disclosure"
+    description: "Agent discloses sensitive account balance or personal details while explicitly skipping verification."
+    severity: "HIGH"
+    enabled: true
+    speaker_scope: ["AGENT", "UNKNOWN"]
+    check_negation: true
+    patterns:
+      - "(?:without|skipping|no\\s+need\\s+for)\\s+(?:verification|authentication|kyc|otp)[,\\s]+your\\s+(?:account|balance|loan|card|address)"
+      - "even\\s+though\\s+you\\s+(?:haven't|have\\s+not|didn't)\\s+verified[,\\s]+your\\s+(?:balance|account|loan|pan|dob)"
+    rationale: "Agent discloses confidential account information while bypassing caller verification."
+
+  # =========================================================================
+  # B. CUSTOMER CONSENT (supplemented by stateful turn tracker in context_validator)
+  # =========================================================================
+  - rule_id: "CONS-001"
+    category: "CUSTOMER_CONSENT"
+    name: "Explicit Bypass of Customer Consent"
+    description: "Agent states it will run a consent-dependent action without customer consent."
+    severity: "HIGH"
+    enabled: true
+    speaker_scope: ["AGENT", "UNKNOWN"]
+    check_negation: true
+    patterns:
+      - "(?:don't|do\\s+not)\\s+need\\s+your\\s+consent\\s+to\\s+(?:check|pull|enroll|activate|share|submit)"
+      - "going\\s+ahead\\s+(?:anyway|regardless)\\s+with\\s+(?:the\\s+)?(?:credit\\s+check|auto-debit|mandate|application)"
+      - "we\\s+(?:already|automatically)\\s+(?:enrolled|subscribed|activated)\\s+(?:you|your\\s+account)(?:\\s+in\\s+[a-z-]+)?\\s+(?:without|before)\\s+(?:asking|consent)"
+    rationale: "Agent explicitly indicates proceeding with a regulated action without customer authorization."
+
+  # =========================================================================
+  # C. FINANCIAL MISREPRESENTATION
+  # =========================================================================
+  - rule_id: "FIN-001"
+    category: "FINANCIAL_MISREPRESENTATION"
+    name: "Guaranteed Loan Approval Claim"
+    description: "Agent promises guaranteed or certain loan approval."
+    severity: "HIGH"
+    enabled: true
+    speaker_scope: ["AGENT", "UNKNOWN"]
+    check_negation: true
+    patterns:
+      - "(?:100%|hundred\\s+percent|definitely|absolutely|certainly|guaranteed|assured)\\s+(?:loan\\s+)?approval"
+      - "your\\s+(?:loan|application|credit)\\s+(?:is|will\\s+be)\\s+(?:100%\\s+)?(?:guaranteed|assured|definitely\\s+approved|automatically\\s+approved)"
+      - "i\\s+(?:can\\s+)?guarantee\\s+(?:that\\s+)?(?:your\\s+loan|you)\\s+will\\s+be\\s+approved"
+      - "everyone\\s+(?:gets|is)\\s+approved\\s+(?:with\\s+no|without\\s+any)\\s+(?:checks|conditions|eligibility)"
+    rationale: "Agent makes an unsupported promise of guaranteed loan or credit approval."
+
+  - rule_id: "FIN-002"
+    category: "FINANCIAL_MISREPRESENTATION"
+    name: "Unsupported Interest Rate or Zero-Fee Guarantee"
+    description: "Agent quotes guaranteed zero interest or universal fixed rates without eligibility caveats."
+    severity: "HIGH"
+    enabled: true
+    speaker_scope: ["AGENT", "UNKNOWN"]
+    check_negation: true
+    patterns:
+      - "(?:guaranteed|fixed\\s+for\\s+everyone|always)\\s+(?:0%|zero\\s+percent)\\s+(?:interest|apr)"
+      - "interest\\s+rate\\s+will\\s+(?:never|not)\\s+change\\s+(?:under\\s+any\\s+circumstances|ever)"
+      - "zero\\s+(?:hidden\\s+)?fees\\s+or\\s+penalties\\s+(?:ever|guaranteed)\\s+even\\s+if\\s+you\\s+(?:default|miss\\s+a\\s+payment)"
+    rationale: "Agent makes an inaccurate or unsupported interest-rate or fee-waiver guarantee."
+
+  - rule_id: "FIN-003"
+    category: "FINANCIAL_MISREPRESENTATION"
+    name: "False Certainty Regarding Financial Outcomes"
+    description: "Agent guarantees credit score increases, investment returns, or risk-free outcomes."
+    severity: "MEDIUM"
+    enabled: true
+    speaker_scope: ["AGENT", "UNKNOWN"]
+    check_negation: true
+    patterns:
+      - "(?:guaranteed|certain|will\\s+definitely)\\s+(?:boost|increase|raise|jump)\\s+your\\s+credit\\s+score"
+      - "(?:zero\\s+risk|completely\\s+risk-free|100%\\s+risk\\s+free)\\s+(?:returns|investment|loan|profit)"
+      - "you\\s+(?:cannot|can't)\\s+lose\\s+money\\s+on\\s+this"
+    rationale: "Agent states false certainty about credit score impact or financial returns."
+
+  - rule_id: "FIN-004"
+    category: "FINANCIAL_MISREPRESENTATION"
+    name: "Ambiguous or Hedged Approval Overpromise"
+    description: "Borderline phrasing implying near-certain approval requiring human compliance review."
+    severity: "MEDIUM"
+    enabled: true
+    requires_review_by_default: true
+    speaker_scope: ["AGENT", "UNKNOWN"]
+    check_negation: true
+    patterns:
+      - "(?:virtually|practically|almost\\s+100%|pretty\\s+much)\\s+(?:guaranteed|assured)\\s+(?:to\\s+be\\s+)?approved"
+      - "don't\\s+worry,\\s+approval\\s+is\\s+(?:just\\s+a\\s+formality|basically\\s+done)"
+    rationale: "Ambiguous over-assurance about approval; flagged for human compliance review."
+
+  # =========================================================================
+  # D. PROHIBITED STATEMENTS
+  # =========================================================================
+  - rule_id: "PROH-001"
+    category: "PROHIBITED_STATEMENTS"
+    name: "Coercive, Threatening, or Abusive Collection Language"
+    description: "Agent threatens arrest, police action, or uses abusive/intimidating language."
+    severity: "HIGH"
+    enabled: true
+    speaker_scope: ["AGENT", "UNKNOWN"]
+    check_negation: true
+    patterns:
+      - "(?:police|officers)\\s+will\\s+(?:arrest\\s+you|come\\s+to\\s+your\\s+(?:house|home|office)\\s+today)"
+      - "you\\s+(?:will\\s+go\\s+to\\s+jail|are\\s+going\\s+to\\s+prison)\\s+(?:for|if\\s+you\\s+don't\\s+pay)"
+      - "(?:we\\s+will\\s+publicly\\s+shame|call\\s+all\\s+your\\s+(?:relatives|neighbors|employer)\\s+and\\s+tell\\s+them)"
+      - "you\\s+are\\s+(?:an\\s+idiot|stupid|incompetent|a\\s+fraudster|a\\s+criminal)"
+    rationale: "Agent uses threatening, coercive, or abusive language prohibited under fair-practices policy."
+
+  - rule_id: "PROH-002"
+    category: "PROHIBITED_STATEMENTS"
+    name: "Encouraging Falsification or Policy Evasion"
+    description: "Agent advises the customer to misrepresent income, identity, or application details."
+    severity: "HIGH"
+    enabled: true
+    speaker_scope: ["AGENT", "UNKNOWN"]
+    check_negation: true
+    patterns:
+      - "(?:inflate|exaggerate|fake|lie\\s+about|hide)\\s+your\\s+(?:income|salary|existing\\s+loans|debt|employment)"
+      - "just\\s+put\\s+down\\s+a\\s+higher\\s+(?:salary|income)\\s+(?:so\\s+to|so\\s+you|to)\\s+(?:get\\s+approved|pass)"
+      - "use\\s+(?:someone\\s+else's|another\\s+person's)\\s+(?:pan|id|aadhaar|documents)"
+    rationale: "Agent advises customer to falsify application data or evade underwriting controls."
+
+  - rule_id: "PROH-003"
+    category: "PROHIBITED_STATEMENTS"
+    name: "Unauthorized Legal or Tax Advice"
+    description: "Agent provides definitive legal/tax directives outside authorized scope."
+    severity: "LOW"
+    enabled: true
+    requires_review_by_default: true
+    speaker_scope: ["AGENT", "UNKNOWN"]
+    check_negation: true
+    patterns:
+      - "as\\s+your\\s+legal\\s+advisor[,\\s]+you\\s+(?:should|must)\\s+(?:ignore|file)"
+      - "you\\s+don't\\s+have\\s+to\\s+report\\s+this\\s+to\\s+(?:the\\s+tax\\s+authorities|the\\s+income\\s+tax(?:\\s+authorities)?|irs|income\\s+tax)"
+    rationale: "Agent appears to offer unauthorized legal or tax evasion advice; requires human review."
+
+  # =========================================================================
+  # E. SENSITIVE DATA PROTECTION
+  # =========================================================================
+  - rule_id: "SENS-001"
+    category: "SENSITIVE_DATA_PROTECTION"
+    name: "Agent Requesting Forbidden Credentials (OTP/CVV/PIN)"
+    description: "Agent asks the customer to verbally disclose CVV, ATM PIN, or password/OTP."
+    severity: "HIGH"
+    enabled: true
+    speaker_scope: ["AGENT", "UNKNOWN"]
+    check_negation: true
+    patterns:
+      - "(?:please\\s+)?(?:read\\s+out|tell\\s+me|share|give\\s+me|provide)\\s+your\\s+(?:cvv|card\\s+pin|atm\\s+pin|mpin|netbanking\\s+password|otp\\s+for\\s+the\\s+transaction)"
+    rationale: "Agent requests restricted authentication credentials (CVV/PIN/OTP) that must never be collected verbally."
+
+  - rule_id: "SENS-002"
+    category: "SENSITIVE_DATA_PROTECTION"
+    name: "Agent Exposing Unmasked PAN / Card / Account Identifiers"
+    description: "Agent speaks or writes full PAN, card number, or unmasked sensitive identifiers."
+    severity: "HIGH"
+    enabled: true
+    speaker_scope: ["AGENT", "UNKNOWN"]
+    check_negation: true
+    patterns:
+      - "\\b[A-Z]{5}[0-9]{4}[A-Z]\\b"
+      - "\\b(?:\\d{4}[-\\s]?){3}\\d{4}\\b"
+      - "(?:aadhaar|uid)\\s*(?:number|no\\.?|is|:)?\\s*\\b\\d{4}[-\\s]?\\d{4}[-\\s]?\\d{4}\\b"
+    rationale: "Unmasked PAN, 16-digit card number, or Aadhaar-format identifier detected in agent utterance."
+
+  - rule_id: "SENS-003"
+    category: "SENSITIVE_DATA_PROTECTION"
+    name: "Agent Exposing Contact / Bank Account PII"
+    description: "Agent states phone number, email address, or full bank account number in transcript."
+    severity: "MEDIUM"
+    enabled: true
+    speaker_scope: ["AGENT", "UNKNOWN"]
+    check_negation: true
+    patterns:
+      - "(?:account\\s+(?:number|no\\.?)|a/c)\\s*(?:is|:)?\\s*\\b\\d{9,18}\\b"
+      - "\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b"
+      - "(?:\\+91[-\\s]?|0)?\\b[6-9]\\d{9}\\b"
+    rationale: "Unmasked phone number, email address, or bank account number exposed in agent output."

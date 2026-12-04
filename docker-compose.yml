@@ -1,0 +1,50 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: voiceguard-api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:////app/data/voiceguard.db
+      - POLICY_CONFIG_PATH=/app/policies/policy_config.yaml
+      - WHISPER_MODEL_SIZE=tiny
+      - WHISPER_DEVICE=cpu
+      - WHISPER_COMPUTE_TYPE=int8
+      - DIARIZATION_BACKEND=fallback
+      - MAX_WORKERS=4
+    volumes:
+      - voiceguard_db:/app/data
+    command: ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: voiceguard-dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      - DATABASE_URL=sqlite:////app/data/voiceguard.db
+      - POLICY_CONFIG_PATH=/app/policies/policy_config.yaml
+      - API_BASE_URL=http://api:8000
+      - WHISPER_MODEL_SIZE=tiny
+      - WHISPER_DEVICE=cpu
+      - WHISPER_COMPUTE_TYPE=int8
+      - DIARIZATION_BACKEND=fallback
+      - MAX_WORKERS=4
+    volumes:
+      - voiceguard_db:/app/data
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["streamlit", "run", "src/dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+
+volumes:
+  voiceguard_db:
