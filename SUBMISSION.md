@@ -3,7 +3,7 @@
 **Candidate Name:** [PLACEHOLDER]  
 **Institution & Roll Identifier:** [College of Engineering Guindy | PLACEHOLDER]  
 **GitHub Repository Link:** [PLACEHOLDER]  
-**Target Commit Hash:** [PLACEHOLDER]
+**Target Commit Hash:** dfa5241557c988d73f4ec5363d678958de92df22
 
 ---
 
